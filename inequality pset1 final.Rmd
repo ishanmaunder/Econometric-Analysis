@@ -1,0 +1,115 @@
+---
+title: "Untitled"
+output:
+  pdf_document: default
+  html_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library("tidyverse")
+
+df <- read.csv("pset_iv_data.csv")
+```
+## 5d i. A
+```{r}
+df$log_ssi <- log(df$dSSI)
+df$log_pay <- log(df$pay)
+df$log_pop <- log(df$Pop)
+df$log_earnings <-log(df$EarnPOW)
+view(df)
+```
+## 5d i. B 
+```{r}
+df1 <- df %>%
+  group_by(fips) %>%
+  arrange(year) %>%
+  mutate(log_di_t_minus_1 = dplyr::lag(log_pay, n=1, default = NA),
+         log_ssi_t_minus_1 = dplyr::lag(log_ssi, n=1, default = NA),
+         log_county_pop_t_minus_1 = dplyr::lag(log_pop, n=1, default = NA),
+         log_earnings_t_minus_1 = dplyr::lag(log_earnings, n=1, default = NA),
+         log_diff_ssi = log_ssi - log_ssi_t_minus_1,
+         log_diff_di = log_pay - log_di_t_minus_1,
+         log_diff_pop = log_pop - log_county_pop_t_minus_1,
+         log_diff_earnings = log_pop - log_earnings_t_minus_1)
+
+view(df1)
+```
+## 5d i. C
+```{r}
+df2 <- df1 %>%
+  filter(between(year, 1969, 1969)) %>%
+  mutate(manu_ratio = Manufact/EarnPOW)
+
+df2 <- select(df2, fips, manu_ratio)
+df3 <- merge(df, df2, by="fips")
+view(df3)
+```
+## 5d ii. A B
+```{r}
+df4 <- df %>%
+  filter(coalres > 0) %>%
+  mutate(coal_price = pcoalyr/pyr,
+         log_coal_price = log(coal_price),
+         log_coal_price_t_minus_1 = dplyr::lag(log_coal_price, n=1, 
+                                               default = NA),
+         log_diff_coal_price = log_coal_price - log_coal_price_t_minus_1,
+         coal_reserve_change = log_diff_coal_price * log(coalres),
+         coal_reserve_change_t_minus_1 = dplyr::lag(coal_reserve_change, n=1, 
+                                                    default = NA),
+         coal_reserve_change_t_minus_2 = dplyr::lag(coal_reserve_change, n=2, 
+                                                    default = NA))
+
+df4 <- select(df4, fips, coal_price, log_coal_price, log_coal_price_t_minus_1, 
+              log_diff_coal_price, coal_reserve_change, 
+              coal_reserve_change_t_minus_1, coal_reserve_change_t_minus_2)
+df5 <- merge(df3, df4, by="fips")
+view(df5)
+```
+
+## 5d iii. A B C D
+```{r}
+df1$yearstate <- paste(df1$year, ":", df1$state)
+#A
+m1 <- lm(df1$log_diff_ssi ~ log_diff_earnings + df1$yearstate + msa + log_pop + 
+         df3$manu_ratio, data = df1)
+summary(m1)
+
+m2 <- lm(df1$log_diff_di ~ log_diff_earnings + df1$yearstate + msa + log_pop + 
+           df3$manu_ratio, data = df1)
+summary(m2)
+#B
+#m3 <- lm(df1$log_diff_earnings ~ df5$coal_reserve_change + df1$yearstate + msa 
+#         + log_pop + df3$manu_ratio, data = df1)
+#summary(m3)
+#C
+#m4 <- lm(df1$log_diff_earnings ~ df5$coal_reserve_change + 
+          #df5$coal_reserve_change_t_minus_1 + df5$coal_reserve_change_t_minus_2
+          #+ df1$yearstate + msa + log_pop + df3$manu_ratio, data = df1)
+#summary(m4)
+#D
+# compare se in tables below
+summary(m1)
+summary(m2)
+#summary(m4)
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+```{r cars}
+summary(cars)
+```
+
+## Including Plots
+
+You can also embed plots, for example:
+
+```{r pressure, echo=FALSE}
+plot(pressure)
+```
+
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.

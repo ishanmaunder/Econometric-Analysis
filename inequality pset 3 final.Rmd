@@ -1,0 +1,332 @@
+---
+title: "inequality pset 3 final"
+author: "Ishan Maunder"
+date: "5/15/2022"
+output:
+  pdf_document: default
+  html_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+library("tidyverse")
+
+df <- read.csv("pset_dd_data.csv")
+```
+
+```{r}
+#4 G i A B 
+df1 <- df %>%
+  filter(between(effective, 1991, 1998), marital == 'not married', 
+         dmeducgrp == 'drop out'|dmeducgrp == 'high school') %>%
+  mutate(After = ifelse(between(effective, 1994, 1998), 1, 0),
+         Parity2plus = ifelse(parvar == '1st live birth', 0, 1),
+         Parity2 = ifelse(parvar == '2nd live birth', 1, 0),
+         Parity3plus = ifelse(parvar == '3rd  birth'|parvar == '4th  birth', 
+                              1, 0),
+         d_effective = factor(effective),
+         d_birth_order = factor(parvar),
+         d_state = factor(stateres),
+         d_Parity2plus = ifelse(parvar=='1st live birth'|effective==1993, 0, 1))
+
+outcome = 100*df1$lowbirth
+#4 G i C
+result1 <- lm(outcome ~ After*Parity2plus + d_effective + 
+               d_birth_order + d_state + hispanic + black + other + 
+               hispanicmiss + racemiss + age2 + age3 + high + reform + 
+               a_urate_st + threshpreg +
+fe_IracXmar_2_1 +
+fe_IracXmar_3_1 + 
+fe_IracXmar_4_1 +
+fe_IracXdme_2_2 +
+fe_IracXdme_2_3 +
+fe_IracXdme_2_4 +
+fe_IracXdme_2_5 +
+fe_IracXdme_3_2 +
+fe_IracXdme_3_3 +
+fe_IracXdme_3_4 +
+fe_IracXdme_3_5 + 
+fe_IracXdme_4_2 + 
+fe_IracXdme_4_3 +
+fe_IracXdme_4_4 +
+fe_IracXdme_4_5 +
+fe_IracXage_2_2 +
+fe_IracXage_2_3 +
+fe_IracXage_3_2 +
+fe_IracXage_3_3 + 
+fe_IracXage_4_2 +
+fe_IracXage_4_3 + 
+fe_IracXeth_2_2 +
+fe_IracXeth_2_3 +
+fe_IracXeth_3_2 +
+fe_IracXeth_3_3 +
+fe_IracXeth_4_2 +
+fe_IracXeth_4_3 +
+fe_ImarXdme_1_2 +
+fe_ImarXdme_1_3 +
+fe_ImarXdme_1_4 +
+fe_ImarXdme_1_5 +
+fe_ImarXage_1_2 +
+fe_ImarXage_1_3 +
+fe_ImarXeth_1_2 +
+fe_ImarXeth_1_3 +
+fe_IdmeXage_2_2 +
+fe_IdmeXage_2_3 +
+fe_IdmeXage_3_2 +
+fe_IdmeXage_3_3 +
+fe_IdmeXage_4_2 +
+fe_IdmeXage_4_3 +
+fe_IdmeXage_5_2 + 
+fe_IdmeXage_5_3 + 
+fe_IdmeXeth_2_2 +
+fe_IdmeXeth_2_3 +
+fe_IdmeXeth_3_2 +
+fe_IdmeXeth_3_3 +
+fe_IdmeXeth_4_2 +
+fe_IdmeXeth_4_3 + 
+fe_IdmeXeth_5_2 +
+fe_IdmeXeth_5_3 +
+fe_IageXeth_2_2 +
+fe_IageXeth_2_3 +
+fe_IageXeth_3_2 +
+fe_IageXeth_3_3, data = df1, weights = cellnum)
+#4 G ii A
+result2 <- lm(outcome ~ After*Parity2 + After*Parity3plus + d_effective + 
+               d_birth_order + d_state + hispanic + black + other + 
+               hispanicmiss + racemiss + age2 + age3 + high + reform + 
+               a_urate_st + threshpreg +
+fe_IracXmar_2_1 +
+fe_IracXmar_3_1 + 
+fe_IracXmar_4_1 +
+fe_IracXdme_2_2 +
+fe_IracXdme_2_3 +
+fe_IracXdme_2_4 +
+fe_IracXdme_2_5 +
+fe_IracXdme_3_2 +
+fe_IracXdme_3_3 +
+fe_IracXdme_3_4 +
+fe_IracXdme_3_5 + 
+fe_IracXdme_4_2 + 
+fe_IracXdme_4_3 +
+fe_IracXdme_4_4 +
+fe_IracXdme_4_5 +
+fe_IracXage_2_2 +
+fe_IracXage_2_3 +
+fe_IracXage_3_2 +
+fe_IracXage_3_3 + 
+fe_IracXage_4_2 +
+fe_IracXage_4_3 + 
+fe_IracXeth_2_2 +
+fe_IracXeth_2_3 +
+fe_IracXeth_3_2 +
+fe_IracXeth_3_3 +
+fe_IracXeth_4_2 +
+fe_IracXeth_4_3 +
+fe_ImarXdme_1_2 +
+fe_ImarXdme_1_3 +
+fe_ImarXdme_1_4 +
+fe_ImarXdme_1_5 +
+fe_ImarXage_1_2 +
+fe_ImarXage_1_3 +
+fe_ImarXeth_1_2 +
+fe_ImarXeth_1_3 +
+fe_IdmeXage_2_2 +
+fe_IdmeXage_2_3 +
+fe_IdmeXage_3_2 +
+fe_IdmeXage_3_3 +
+fe_IdmeXage_4_2 +
+fe_IdmeXage_4_3 +
+fe_IdmeXage_5_2 + 
+fe_IdmeXage_5_3 + 
+fe_IdmeXeth_2_2 +
+fe_IdmeXeth_2_3 +
+fe_IdmeXeth_3_2 +
+fe_IdmeXeth_3_3 +
+fe_IdmeXeth_4_2 +
+fe_IdmeXeth_4_3 + 
+fe_IdmeXeth_5_2 +
+fe_IdmeXeth_5_3 +
+fe_IageXeth_2_2 +
+fe_IageXeth_2_3 +
+fe_IageXeth_3_2 +
+fe_IageXeth_3_3, data = df1, weights = cellnum)
+
+#4 G ii B
+#Having more kids means that you are more constrained because you need to
+#provide more resources, so the marginal utility of every dollar is greater
+#for larger families. As a result, it's intuitive that the treatment effect
+#is greater for 3+ kids versus 2 kids. They also receive more benefit lump-sum.
+
+# 4 G iii A
+result3 <- lm(outcome ~ After*Parity3plus + d_effective + 
+               d_birth_order + d_state + hispanic + black + other + 
+               hispanicmiss + racemiss + age2 + age3 + high + reform + 
+               a_urate_st + threshpreg +
+fe_IracXmar_2_1 +
+fe_IracXmar_3_1 + 
+fe_IracXmar_4_1 +
+fe_IracXdme_2_2 +
+fe_IracXdme_2_3 +
+fe_IracXdme_2_4 +
+fe_IracXdme_2_5 +
+fe_IracXdme_3_2 +
+fe_IracXdme_3_3 +
+fe_IracXdme_3_4 +
+fe_IracXdme_3_5 + 
+fe_IracXdme_4_2 + 
+fe_IracXdme_4_3 +
+fe_IracXdme_4_4 +
+fe_IracXdme_4_5 +
+fe_IracXage_2_2 +
+fe_IracXage_2_3 +
+fe_IracXage_3_2 +
+fe_IracXage_3_3 + 
+fe_IracXage_4_2 +
+fe_IracXage_4_3 + 
+fe_IracXeth_2_2 +
+fe_IracXeth_2_3 +
+fe_IracXeth_3_2 +
+fe_IracXeth_3_3 +
+fe_IracXeth_4_2 +
+fe_IracXeth_4_3 +
+fe_ImarXdme_1_2 +
+fe_ImarXdme_1_3 +
+fe_ImarXdme_1_4 +
+fe_ImarXdme_1_5 +
+fe_ImarXage_1_2 +
+fe_ImarXage_1_3 +
+fe_ImarXeth_1_2 +
+fe_ImarXeth_1_3 +
+fe_IdmeXage_2_2 +
+fe_IdmeXage_2_3 +
+fe_IdmeXage_3_2 +
+fe_IdmeXage_3_3 +
+fe_IdmeXage_4_2 +
+fe_IdmeXage_4_3 +
+fe_IdmeXage_5_2 + 
+fe_IdmeXage_5_3 + 
+fe_IdmeXeth_2_2 +
+fe_IdmeXeth_2_3 +
+fe_IdmeXeth_3_2 +
+fe_IdmeXeth_3_3 +
+fe_IdmeXeth_4_2 +
+fe_IdmeXeth_4_3 + 
+fe_IdmeXeth_5_2 +
+fe_IdmeXeth_5_3 +
+fe_IageXeth_2_2 +
+fe_IageXeth_2_3 +
+fe_IageXeth_3_2 +
+fe_IageXeth_3_3, data = df1, weights = cellnum)
+
+# 4 G iii B
+#The control group those who have 0 values for Parity3plus. So, people who only
+#have second order births, not higher. Treatment group =people who have 
+#Parity3plus = 1 who are those with three or more order births.
+
+#4 G iv
+summary(result1, robust = TRUE)
+summary(result2, robust = TRUE)
+summary(result3, robust = TRUE)
+
+#df2 <- df %>%
+  #filter(effective != 1993) %>%
+  #mutate(d2_Parity2plus=ifelse(parvar=='1st live birth', 0, 1),
+         #d2_effective = factor(effective),
+         #d2_birth_order = factor(parvar),
+         #d2_state = factor(stateres),)
+# 4 H i
+#outcome2 = 100*df1$lowbirth
+result4 <- lm(outcome ~ d_effective*d_Parity2plus + d_effective + 
+               d_birth_order + d_state + hispanic + black + other + 
+               hispanicmiss + racemiss + age2 + age3 + high + reform + 
+               a_urate_st + threshpreg +
+fe_IracXmar_2_1 +
+fe_IracXmar_3_1 + 
+fe_IracXmar_4_1 +
+fe_IracXdme_2_2 +
+fe_IracXdme_2_3 +
+fe_IracXdme_2_4 +
+fe_IracXdme_2_5 +
+fe_IracXdme_3_2 +
+fe_IracXdme_3_3 +
+fe_IracXdme_3_4 +
+fe_IracXdme_3_5 + 
+fe_IracXdme_4_2 + 
+fe_IracXdme_4_3 +
+fe_IracXdme_4_4 +
+fe_IracXdme_4_5 +
+fe_IracXage_2_2 +
+fe_IracXage_2_3 +
+fe_IracXage_3_2 +
+fe_IracXage_3_3 + 
+fe_IracXage_4_2 +
+fe_IracXage_4_3 + 
+fe_IracXeth_2_2 +
+fe_IracXeth_2_3 +
+fe_IracXeth_3_2 +
+fe_IracXeth_3_3 +
+fe_IracXeth_4_2 +
+fe_IracXeth_4_3 +
+fe_ImarXdme_1_2 +
+fe_ImarXdme_1_3 +
+fe_ImarXdme_1_4 +
+fe_ImarXdme_1_5 +
+fe_ImarXage_1_2 +
+fe_ImarXage_1_3 +
+fe_ImarXeth_1_2 +
+fe_ImarXeth_1_3 +
+fe_IdmeXage_2_2 +
+fe_IdmeXage_2_3 +
+fe_IdmeXage_3_2 +
+fe_IdmeXage_3_3 +
+fe_IdmeXage_4_2 +
+fe_IdmeXage_4_3 +
+fe_IdmeXage_5_2 + 
+fe_IdmeXage_5_3 + 
+fe_IdmeXeth_2_2 +
+fe_IdmeXeth_2_3 +
+fe_IdmeXeth_3_2 +
+fe_IdmeXeth_3_3 +
+fe_IdmeXeth_4_2 +
+fe_IdmeXeth_4_3 + 
+fe_IdmeXeth_5_2 +
+fe_IdmeXeth_5_3 +
+fe_IageXeth_2_2 +
+fe_IageXeth_2_3 +
+fe_IageXeth_3_2 +
+fe_IageXeth_3_3, data = df1, weights = cellnum)
+
+#4 H i
+#obtained from regression and setting 1993 coefficient to 0
+coefficients <- c(0.0190915,0,-0.0155153,-0.0433136,-0.0620570)
+years <- c(1992, 1993, 1994, 1995, 1996)
+
+plot(years, coefficients)
+```
+#4 H ii
+```{r}
+# it is relatively flat so there should not be a concern about parallel trends!
+# this is because it starts at around 0.02 before going to 0 at 1993
+# same as in figure 3A.
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+```{r cars}
+summary(cars)
+```
+
+## Including Plots
+
+You can also embed plots, for example:
+
+```{r pressure, echo=FALSE}
+plot(pressure)
+```
+
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.

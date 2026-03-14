@@ -1,0 +1,263 @@
+---
+title: "Problem Set 1: Data Exercise Solution"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+options(stringsAsFactors = FALSE)
+
+# set up environment 
+# setwd("~/")
+gc()
+rm(list = ls())
+
+# options
+options(stringsAsFactors = FALSE, scipen = 999)
+
+# load in packages
+package_list <- c("dplyr", "magrittr", "foreign", "lmtest",
+"tmap", "nlme", "plm", "zoo", "AER", "tidyr", "data.table",
+"systemfit", "haven", "ggplot2", "stargazer", "lubridate",
+"clubSandwich", "sandwich", "lfe", "Synth", "readstata13",
+"locpol", "parallel", "stringr", "lfe", "sf")
+new.packages <- package_list[!(package_list %in% installed.packages()[,"Package"])]
+if(length(new.packages)) invisible(install.packages(new.packages))
+invisible(lapply(package_list, library, character.only = TRUE))
+rm(package_list, new.packages)
+
+```
+
+
+
+
+## Question 5, Part (d)
+
+### Import Data
+```{r}
+
+# Download the dataset from Canvas and import it 
+# into your preferred statistical  analysis program
+
+df <- read_dta("pset_iv_data.dta")
+
+```
+
+### Part (d) - i - A
+```{r}
+# Transform the following variables by taking ln():
+# DI payments,SSI payments, county population (in thousands) and county earnings
+
+df$log_di <- log(df$pay)
+df$log_ssi <- log(df$dSSI)
+df$log_county_pop <- log(df$Pop)
+df$log_county_earn <- log(df$EarnPOW)
+
+```
+
+
+### Part (d) - i - B
+```{r}
+
+# Construct log differences for the following variables: 
+# DI payments,SSI payments, county population (in thousands) and county earnings.
+ df %<>%
+  group_by(fips) %>%
+  arrange(year) %>%
+  mutate(log_di_minus_1 = dplyr::lag(log_di, n = 1, default = NA),
+         log_ssi_minus_1 = dplyr::lag(log_ssi, n = 1, default = NA),
+         log_county_earn_minus_1 = dplyr::lag(log_county_earn, n = 1, default = NA),
+         log_county_pop_minus_1 = dplyr::lag(log_county_pop, n = 1, default = NA))
+
+# take difference - note: is missing for 1968, 1969, 1981 and 1982
+# due to missing data in 1968 and 1981
+df %<>% mutate(diff_log_di = log_di - log_di_minus_1,
+               diff_log_ssi = log_ssi - log_ssi_minus_1,
+               diff_log_county_earn = log_county_earn - log_county_earn_minus_1,
+               diff_log_county_pop = log_county_pop - log_county_pop_minus_1)
+
+```
+
+
+### Part (d) - i - C
+```{r}
+# Construct a variable that equals 
+# the fraction of county earnings from manufacturing in 1969. 
+
+# make 1969 dictionary 
+df_1969 <- df %>% 
+  filter(year == 1969) %>% 
+  mutate(frac_manufac_earn_1969 = Manufact / EarnPOW) %>% 
+  select(fips, frac_manufac_earn_1969)
+
+# merge it back in 
+df %<>% merge(df_1969, by = "fips", all.x = TRUE)
+
+```
+
+
+### Part (d) - ii - A
+```{r}
+
+# Construct a variable that equals the annual Producer Price Index (PPI) 
+# for coal divided by the annual Consumer Price Index of Urban wage earners (CPIU). 
+# This variable measures the price of coal. 
+df$coal_price <- df$pcoalyr / df$pyr
+
+```
+
+
+### Part (d) - ii - B
+```{r}
+
+# Construct a variable that equals the log difference of the price of coal 
+# multiplied by the log of coal reserves if coal reserves are greater than 0, 
+# and 0 otherwise. This variable measures the change in the value of coal reserves. 
+# Also construct two time lags of this variable. 
+# make lag coal price variable
+df %<>% group_by(fips) %>% arrange(year) %>% 
+  mutate(coal_price_minus_1 = dplyr::lag(coal_price, n = 1, default = NA))
+
+# log difference coal price 
+df %<>% mutate(log_coal_price = log(coal_price),
+               log_coal_price_minus_1 = log(coal_price_minus_1),
+               log_diff_coal_price = log_coal_price - log_coal_price_minus_1)
+
+# log coal reserves
+df$log_coal_reserves <- ifelse(df$coalres > 0, log(df$coalres), 0)
+
+# create multiplied variable 
+df$log_diff_coal_price_x_log_coal_reserves <-  df$log_diff_coal_price * df$log_coal_reserves
+
+# create two time lags 
+df %<>% group_by(fips) %>% arrange(year) %>% 
+  mutate(log_diff_coal_price_x_log_coal_reserves_lag1 = 
+           dplyr::lag(log_diff_coal_price_x_log_coal_reserves, 
+                      n = 1, default = NA),
+         log_diff_coal_price_x_log_coal_reserves_lag2 = 
+           dplyr::lag(log_diff_coal_price_x_log_coal_reserves, 
+                      n = 2, default = NA))
+
+```
+
+### Part (d) - iii - A
+```{r}
+# Estimate the structural equation by OLS for the following outcome variables: 
+# log difference in county SSI payments, log difference in county DI payments. 
+# You should include a full set of state-by-year dummy variables in your regression equations. 
+# Obtain heteroskedastic-robust standard errors. 
+
+# create state-year factor 
+df$state_year <- ifelse(!is.na(df$state), paste0(df$state, "_", df$year),NA) 
+
+
+# ssi structural equation
+a_reg_ssi_lm <- lm(diff_log_ssi ~ diff_log_county_earn + state_year,
+                     data = df)
+
+a_reg_ssi <- lfe::felm(diff_log_ssi ~ diff_log_county_earn|state_year,
+                     data = df)
+summary(a_reg_ssi, robust = TRUE)
+
+
+# di structural equation  -> just need to show one of these
+a_reg_di <- lfe::felm(diff_log_di ~ diff_log_county_earn|state_year,
+                       data = df)
+summary(a_reg_di, robust = TRUE)
+
+```
+
+### Part (d) - iii - B
+```{r}
+# Estimate the first-stage equation. 
+# You should include a full set of state-by-year dummy variables in your regression equation.
+first_stage <- lfe::felm(diff_log_county_earn~ 
+                           log_diff_coal_price_x_log_coal_reserves + 
+                           log_diff_coal_price_x_log_coal_reserves_lag1 + 
+log_diff_coal_price_x_log_coal_reserves_lag2|state_year,data = df)
+
+summary(first_stage, robust = TRUE)
+
+```
+
+### Part (d) - iii - C
+```{r}
+# Estimate the structural equation by 2SLS, using the change in the value of coal reserves 
+# and two time lags as instruments, for the following outcome variables: log difference in county 
+# SSI payments, log difference in county DI payments. You should include a full set of 
+# state-by-year dummy variables in your regression equations. Obtain heteroskedastic-robust standard errors. 
+
+# ssi 2sls with IVREG function
+ivreg(formula = diff_log_ssi ~ state_year + diff_log_county_earn | 
+    state_year + log_diff_coal_price_x_log_coal_reserves + 
+      log_diff_coal_price_x_log_coal_reserves_lag1 + 
+        log_diff_coal_price_x_log_coal_reserves_lag2, data = df)
+
+# ssi 2sls equation
+d_reg_ssi <-lfe::felm(diff_log_ssi~1|state_year|
+            (diff_log_county_earn ~log_diff_coal_price_x_log_coal_reserves + 
+               log_diff_coal_price_x_log_coal_reserves_lag1 + 
+               log_diff_coal_price_x_log_coal_reserves_lag2), 
+                      data = df)
+summary(d_reg_ssi, robust = TRUE)
+
+# di 2sls equation
+d_reg_di <-lfe::felm(diff_log_di~ 1|state_year|
+                       (diff_log_county_earn ~
+                          log_diff_coal_price_x_log_coal_reserves  + 
+                          log_diff_coal_price_x_log_coal_reserves_lag1 +
+                          log_diff_coal_price_x_log_coal_reserves_lag2),
+                      data = df)
+summary(d_reg_di, robust = TRUE)
+
+```
+
+### Part (d) - iii - D
+```{r results = FALSE}
+
+# Construct a table that contains the main estimates from (A) and (C). 
+# Report standard errors in parentheses below each estimate. 
+# In your table, indicate whether each estimated coefficient is significant at the 1%, 5% or 10% level.
+stargazer::stargazer(a_reg_ssi, a_reg_di,
+                     d_reg_ssi, d_reg_di,
+                     omit = "state_year",
+                     omit.labels = c( "State-Year FE"))
+
+
+```
+
+
+% Table created by stargazer v.5.2.2 by Marek Hlavac, Harvard University. E-mail: hlavac at fas.harvard.edu
+% Date and time: Mon, Apr 04, 2022 - 10:50:39
+\begin{table}[!htbp] \centering 
+  \caption{} 
+  \label{} 
+\begin{tabular}{@{\extracolsep{5pt}}lcccc} 
+\\[-1.8ex]\hline 
+\hline \\[-1.8ex] 
+ & \multicolumn{4}{c}{\textit{Dependent variable:}} \\ 
+\cline{2-5} 
+\\[-1.8ex] & diff\_log\_ssi & diff\_log\_di & diff\_log\_ssi & diff\_log\_di \\ 
+\\[-1.8ex] & (1) & (2) & (3) & (4)\\ 
+\hline \\[-1.8ex] 
+ diff\_log\_county\_earn & $-$0.020 & 0.002 &  &  \\ 
+  & (0.012) & (0.013) &  &  \\ 
+  & & & & \\ 
+ `diff\_log\_county\_earn(fit)` &  &  & $-$0.743$^{***}$ & $-$0.330$^{***}$ \\ 
+  &  &  & (0.118) & (0.102) \\ 
+  & & & & \\ 
+ Constant &  &  & 0.085$^{***}$ & 0.182$^{***}$ \\ 
+  &  &  & (0.012) & (0.010) \\ 
+  & & & & \\ 
+\hline \\[-1.8ex] 
+State-Year FE & No & No & No & No \\ 
+\hline \\[-1.8ex] 
+Observations & 7,904 & 7,260 & 7,578 & 6,930 \\ 
+R$^{2}$ & 0.761 & 0.494 & 0.651 & 0.437 \\ 
+Adjusted R$^{2}$ & 0.758 & 0.488 & 0.647 & 0.430 \\ 
+Residual Std. Error & 0.072 (df = 7807) & 0.072 (df = 7171) & 0.087 (df = 7485) & 0.075 (df = 6845) \\ 
+\hline 
+\hline \\[-1.8ex] 
+\textit{Note:}  & \multicolumn{4}{r}{$^{*}$p$<$0.1; $^{**}$p$<$0.05; $^{***}$p$<$0.01} \\ 
+\end{tabular} 
+\end{table} 

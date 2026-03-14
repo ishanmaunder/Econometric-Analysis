@@ -1,0 +1,69 @@
+---
+title: "Econ24450_ps2"
+author: "Sophia Chiang"
+date: "4/24/2022"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+library(tidyverse)
+library(stats)
+library(lfe)
+# load package
+library(stargazer)
+library(haven)
+library(dplyr)
+knitr::opts_chunk$set(echo = TRUE)
+
+```
+
+\textbf{5}
+
+\textit{a)} This paper hopes to identify the average marginal return of an additional increment of hospital spending. More specifically, the casaul relationship of interest the relationship between hospital cost and the mortality rate of newborn babies. The equation of interest is 
+
+\textit{b)} The issue with estimating this equation in cross-sectional data is that the amount of spending that occurs at a given hospital may not be standardized. For example, a hospital in a wealthier area may charge the same amount as a hospital in a poorer area  Thus an estimate derived using cross-sectional techniques is likely to be negatively biased. For example, a hospital could pay massive amounts of money to purchase and install a new medical technology. The technology will save a few lives but overall will not have a proportionally significant impact on everyone receiving care from the hospital.
+- spending not standardized
+- different levels of quality of care
+
+\textif{c)} 
+
+
+\textit{f)}
+
+\textbf{i}
+
+```{r}
+#Download dataset from Canvas and import it
+
+df <- read_dta("/Users/sophiachiang/Downloads/adkw.dta")
+df
+
+```
+
+```{r}
+#A. Group births into 28.3495-gram bins, radiating outward from the 1500 gram threshold
+
+bin_cutoffs = c(1414.9515, 1443.301, 1471.6505, 1499.9999, 1528.3495, 1556.699, 1585.0485)
+
+bin_tags = c("(1415,1443)", "(1443, 1471)", "(1471, 1500)", "(1500, 1528)", "(1528, 1556)", "(1556,1585)") 
+
+df$weight_bins <- cut(df$dbirwt,
+                   breaks = bin_cutoffs,
+                   include.lowest = TRUE, 
+                   labels = as.character(bin_tags),
+                   right = TRUE, ordered_result = TRUE)
+
+#B. For each bin, plot the bin’s mean one year mortality against the bin’s median birthweight.
+
+df <- df %>% 
+  group_by(weight_bins) %>%
+  mutate(avgbmort = mean(death1year, na.rm = TRUE)) 
+
+df <- df %>% 
+  group_by(weight_bins) %>%
+  mutate(avg_weight = median(dbirwt))
+
+plot(df$avg_weight, df$avgbmort)
+
+```
+
